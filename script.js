@@ -69,10 +69,13 @@ document.querySelectorAll('#how,#worlds,#pricing,#examples,#special').forEach(se
   sky.className=`process-sky${isWorlds?' worlds-sky':''}`;sky.setAttribute('aria-hidden','true');
   section.prepend(sky);
   const noise=seed=>{const n=Math.sin(seed*127.1+311.7)*43758.5453;return n-Math.floor(n);};
+  let previousWidth=0,previousCount=0;
   function distributeStars(){
     if(!isWorlds)sky.style.width=`${document.documentElement.clientWidth}px`;
     const width=sky.clientWidth,height=sky.clientHeight;
-    const count=Math.max(10,Math.round(width*height/24000));
+    const count=Math.min(width<=800?32:80,Math.max(10,Math.round(width*height/24000)));
+    if(Math.abs(width-previousWidth)<2&&count===previousCount)return;
+    previousWidth=width;previousCount=count;
     sky.querySelectorAll('.sky-star').forEach(star=>star.remove());
     const stars=document.createDocumentFragment();
     const positions=[];
@@ -100,7 +103,10 @@ document.querySelectorAll('#how,#worlds,#pricing,#examples,#special').forEach(se
   window.addEventListener('resize',distributeStars,{passive:true});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let visible=false,count=0,lastMeteor=-Infinity;
-  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;}).observe(section);
+  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
+    visible=entries[0].isIntersecting;
+    section.classList.toggle('sky-in-view',visible);
+  }).observe(section);
   else visible=true;
   function shootMeteor(){
     if(!document.hidden&&!reduced.matches&&performance.now()-lastMeteor>2500){
@@ -131,7 +137,8 @@ if('IntersectionObserver' in window){
   const revealObserver=new IntersectionObserver(entries=>{
     entries.forEach(entry=>entry.target.classList.toggle('is-revealed',entry.isIntersecting));
   },{rootMargin:'0px 0px -20px 0px',threshold:0});
-  document.querySelectorAll('main h1,main h2,main h3,main p,main li,main summary,main figcaption,main .price,main .button').forEach(text=>{
+  document.querySelectorAll('main h1,main h2,main h3,main p,main li,main figcaption,main .price').forEach(text=>{
+    if(text.closest('#faq details'))return;
     text.classList.add('scroll-reveal');
     revealObserver.observe(text);
   });
@@ -139,12 +146,20 @@ if('IntersectionObserver' in window){
 // Native range inputs provide touch, mouse and keyboard comparison controls.
 document.querySelectorAll('.comparison-frame').forEach((frame,index)=>{
   const range=frame.querySelector('.comparison-range');
+  const before=frame.querySelector('.comparison-before');
+  const photo=before.querySelector('img');
+  const handle=frame.querySelector('.comparison-handle');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let visible=false,interacting=false,resumeAt=0,phase=index*Math.PI;
-  const paint=value=>{
-    range.value=String(value);
-    frame.style.setProperty('--reveal',`${value}%`);
-    range.setAttribute('aria-valuetext',`${Math.round(value)}% photo revealed`);
+  let visible=false,interacting=false,resumeAt=0,phase=index*Math.PI,request=0,previous=0,resumeTimer=0;
+  let width=frame.clientWidth;
+  const paint=(value,announce=false)=>{
+    before.style.transform=`translateX(${value-100}%)`;
+    photo.style.transform=`translateX(${(100-value)/2}%)`;
+    handle.style.transform=`translateX(${width*value/100-1}px)`;
+    if(announce){
+      range.value=String(value);
+      range.setAttribute('aria-valuetext',`${Math.round(value)}% photo revealed`);
+    }
   };
   let current=50;
   const resumeFromManual=()=>{
@@ -152,32 +167,42 @@ document.querySelectorAll('.comparison-frame').forEach((frame,index)=>{
     const angle=Math.asin(Math.max(-1,Math.min(1,(current-50)/34)));
     phase=Math.cos(phase)>=0?angle:Math.PI-angle;
     resumeAt=performance.now()+1400;
+    clearTimeout(resumeTimer);resumeTimer=setTimeout(wake,1420);
   };
-  range.addEventListener('input',()=>{paint(Number(range.value));resumeFromManual();});
-  range.addEventListener('pointerdown',()=>{interacting=true;});
+  range.addEventListener('input',()=>{paint(Number(range.value),true);resumeFromManual();});
+  range.addEventListener('pointerdown',()=>{interacting=true;paint(current,true);wake();});
   const release=()=>{if(interacting){interacting=false;resumeFromManual();}};
   window.addEventListener('pointerup',release);
   window.addEventListener('pointercancel',release);
+  function wake(){
+    const active=visible&&!document.hidden&&!reduced.matches&&!interacting&&performance.now()>resumeAt;
+    if(!active){cancelAnimationFrame(request);request=0;previous=0;}
+    else if(!request)request=requestAnimationFrame(animate);
+  }
   if('IntersectionObserver' in window){
-    new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;}).observe(frame);
+    new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;wake();}).observe(frame);
   }else visible=true;
-  let previous=0;
+  document.addEventListener('visibilitychange',wake);
+  reduced.addEventListener('change',wake);
+  if('ResizeObserver' in window)new ResizeObserver(()=>{width=frame.clientWidth;paint(current);}).observe(frame);
   function animate(now){
+    request=0;
     const elapsed=previous?Math.min((now-previous)/1000,.1):0;previous=now;
     if(visible&&!document.hidden&&!reduced.matches&&!interacting&&now>resumeAt){
       phase+=elapsed*Math.PI/5.5;
       const target=50+34*Math.sin(phase);
       current+=(target-current)*(1-Math.exp(-elapsed*12));
       paint(current);
+      request=requestAnimationFrame(animate);
     }
-    requestAnimationFrame(animate);
   }
-  paint(50);requestAnimationFrame(animate);
+  paint(50,true);wake();
 });
 const siteHeader=document.querySelector('body:not(.legal-page)>header');
 if(siteHeader){
   const pricingSection=document.querySelector('#pricing');
   const updateHeader=()=>{
+    if(matchMedia('(max-width:800px)').matches)return;
     siteHeader.classList.toggle('is-scrolled',window.scrollY>64);
     // Keep the purchase section clear once its heading reaches the viewport.
     const hideAt=pricingSection ? pricingSection.offsetTop-96 : Infinity;

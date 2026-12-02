@@ -5,7 +5,7 @@
   const canvas=scene?.querySelector('.hero-motion');
   if(!scene||!image||!canvas)return;
   const ctx=canvas.getContext('2d');if(!ctx)return;
-  let W=1774,H=887;
+  let W=1774,H=887,renderScale=1;
   const mobileQuery=matchMedia('(max-width:800px)');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const desktopFields=[
@@ -46,7 +46,7 @@
     return closest;
   }
   function makeMeshes(){return regions.map(([x,y,w,h])=>{
-    const step=y===0?20:isMobile?28:40;
+    const step=y===0?20:40;
     const cols=Math.ceil(w/step),rows=Math.ceil(h/step),points=[],triangles=[];
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const px=x+w*i/cols,py=y+h*j/rows;
@@ -82,7 +82,7 @@
     // Half-pixel overlap prevents antialiased hairlines between adjacent triangles.
     const cx=(d0.x+d1.x+d2.x)/3,cy=(d0.y+d1.y+d2.y)/3;
     ctx.beginPath();dest.forEach((p,i)=>{const dx=p.x-cx,dy=p.y-cy,length=Math.hypot(dx,dy);const x=p.x+dx/length*.65,y=p.y+dy/length*.65;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();ctx.clip();
-    ctx.setTransform(a,b,c,d,e,f);
+    ctx.setTransform(a*renderScale,b*renderScale,c*renderScale,d*renderScale,e*renderScale,f*renderScale);
     const sx=Math.max(0,Math.min(s0.x,s1.x,s2.x)-2),sy=Math.max(0,Math.min(s0.y,s1.y,s2.y)-2);
     const sw=Math.min(W,Math.max(s0.x,s1.x,s2.x)+2)-sx,sh=Math.min(H,Math.max(s0.y,s1.y,s2.y)+2)-sy;
     ctx.drawImage(image,sx,sy,sw,sh,sx,sy,sw,sh);ctx.restore();
@@ -184,7 +184,8 @@
   function configure(){
     isMobile=mobileQuery.matches;
     W=isMobile?941:1774;H=isMobile?1672:887;
-    canvas.width=W;canvas.height=H;
+    renderScale=isMobile?Math.min(1,scene.clientWidth*Math.min(devicePixelRatio||1,1.5)/W):1;
+    canvas.width=Math.round(W*renderScale);canvas.height=Math.round(H*renderScale);
     fields=isMobile?mobileFields:desktopFields;regions=isMobile?mobileRegions:desktopRegions;
     meshes=makeMeshes();streams=isMobile?mobileStreams:desktopStreams;
     channel=new Path2D(isMobile?mobileChannel:desktopChannel);
@@ -204,17 +205,34 @@
     }
     canvas.dataset.artwork=isMobile?'mobile':'desktop';
   }
-  let generation=0;
+  let generation=0,inView=true,wake=()=>{};
+  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
+    inView=entries[0].isIntersecting;
+    scene.classList.toggle('motion-paused',!inView);
+    wake();
+  }).observe(scene);
+  document.addEventListener('visibilitychange',()=>wake());
+  reduced.addEventListener('change',()=>wake());
+  new MutationObserver(()=>wake()).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
   async function start(){
     const run=++generation;
     scene.classList.remove('motion-ready');
     try{await image.decode();}catch(error){canvas.dataset.animationState='error';return;}
     if(run!==generation)return;
     configure();
-    let clock=0,last=performance.now(),lastDraw=0,drawn=false,lastSecond=-1;
+    let clock=0,last=performance.now(),lastDraw=0,drawn=false,lastSecond=-1,request=0;
+    const isPaused=()=>!inView||scene.classList.contains('motion-paused')||reduced.matches||document.hidden||document.documentElement.classList.contains('mobile-menu-open');
+    wake=()=>{
+      if(run!==generation)return;
+      if(isPaused()){
+        cancelAnimationFrame(request);request=0;
+        canvas.dataset.animationState='paused';
+      }else if(!request){last=performance.now();request=requestAnimationFrame(frame);}
+    };
     function frame(now){
       if(run!==generation)return;
-      const paused=scene.classList.contains('motion-paused')||reduced.matches||document.hidden;
+      request=0;
+      const paused=isPaused();
       const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
       const state=reduced.matches?'reduced-motion':paused?'paused':'running';
       if(canvas.dataset.animationState!==state)canvas.dataset.animationState=state;
@@ -222,12 +240,12 @@
       const second=Math.floor(clock);
       if(second!==lastSecond){canvas.dataset.motionSeconds=String(second);lastSecond=second;}
       if((!paused&&now-lastDraw>=1000/(isMobile?24:30))||!drawn){
-        ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(image,0,0,W,H);
+        ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(image,0,0,W,H);
         breeze(clock);water(clock);shootingStar(clock);drawn=true;lastDraw=now;canvas.dataset.frameMilliseconds=String(Math.round(performance.now()-now));
       }
-      requestAnimationFrame(frame);
+      if(!paused)request=requestAnimationFrame(frame);
     }
-    canvas.dataset.renderer='continuous-anchored-sway';canvas.dataset.shootingStar='waiting';scene.classList.add('motion-ready');requestAnimationFrame(frame);
+    canvas.dataset.renderer='continuous-anchored-sway';canvas.dataset.shootingStar='waiting';scene.classList.add('motion-ready');frame(performance.now());
   }
   image.addEventListener('load',start);
   mobileQuery.addEventListener('change',start);
