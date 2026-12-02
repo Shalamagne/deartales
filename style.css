@@ -457,6 +457,16 @@ body:not(.legal-page)>header.is-hidden{opacity:0;transform:translate3d(0,-110%,0
   .hero h1 .headline-stop{display:none}
   .hero-copy .button{margin-top:32px}
 }
+
+/* Keep the mobile hero within the first screen while filling the frame. */
+@media(max-width:800px){
+  .hero{display:block;height:100svh;min-height:0;overflow:hidden;position:relative}
+  .hero-scene{position:absolute;inset:0;height:100%;min-height:0;padding:0;background:var(--purple)}
+  .hero-picture{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hero-scene .hero-art,.hero-scene .hero-motion{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center bottom}
+  .hero-scene .stars{height:48%;z-index:2}
+  .hero-inner{position:relative;display:flex;align-items:flex-start;height:100%;min-height:0;padding-top:clamp(108px,14svh,140px);padding-bottom:0}
+}
 @media(prefers-reduced-motion:reduce){
   .menu-orb{animation:none}
   .menu,.mobile-menu-open .menu,.menu .menu-bars,body:not(.legal-page) #navlinks{transition:none}
