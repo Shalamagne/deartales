@@ -21,14 +21,17 @@
   ];
   // Patches have stationary outer edges and share every interior mesh vertex.
   const desktopRegions=[[680,305,518,365],[100,0,950,272],[0,402,290,485],[1420,438,354,449]];
-  const mobileFields=[
+  // Mobile keeps the supplied artwork still; only the waterfall and sky effects animate.
+  const mobileFields=[];
+  /*
     {box:[298,1022,163,161],pivot:[386,1170],angle:.85,period:8.5,phase:.4,edge:29},
     {box:[445,1072,216,243],pivot:[550,1290],angle:.3,period:10,phase:1.5,edge:34},
     {box:[0,908,139,211],pivot:[18,1105],angle:.75,period:9,phase:.5,edge:26},
     {box:[0,1198,293,474],pivot:[88,1660],angle:.7,period:9.5,phase:1.1,edge:38},
     {box:[763,1175,178,497],pivot:[908,1660],angle:.7,period:10.5,phase:1.8,edge:32}
   ];
-  const mobileRegions=[[288,1012,382,315],[0,898,150,230],[0,1188,305,484],[753,1165,188,507]];
+  */
+  const mobileRegions=[];
   let fields=desktopFields,regions=desktopRegions,meshes=[],isMobile=false;
   const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
   // Lock the woody structure; only leaves beyond these attachment corridors sway.
