@@ -1,0 +1,10 @@
+DearTales website project
+
+HTML, CSS, JavaScript, images and fonts are stored as separate files.
+
+For a local preview, open a terminal in this folder and run:
+python3 -m http.server 8765 --bind 127.0.0.1
+
+Then visit http://localhost:8765/ in your browser.
+
+The story videos currently display their original thumbnail images, as requested.
