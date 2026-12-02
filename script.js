@@ -132,17 +132,8 @@ document.querySelectorAll('#how,#worlds,#pricing,#examples,#special').forEach(se
   },delay);}
   schedule(5000);
 });
-// Reset outside the viewport so text fades in again when returning up the page.
-if('IntersectionObserver' in window){
-  const revealObserver=new IntersectionObserver(entries=>{
-    entries.forEach(entry=>entry.target.classList.toggle('is-revealed',entry.isIntersecting));
-  },{rootMargin:'0px 0px -20px 0px',threshold:0});
-  document.querySelectorAll('main h1,main h2,main h3,main p,main li,main figcaption,main .price').forEach(text=>{
-    if(text.closest('#faq details'))return;
-    text.classList.add('scroll-reveal');
-    revealObserver.observe(text);
-  });
-}
+const comparisonDisclosure=document.querySelector('.comparison-disclosure');
+if(comparisonDisclosure){comparisonDisclosure.insertAdjacentHTML('afterend','<a class="button comparison-cta" href="#pricing">Choose Their Story</a>');}
 // Native range inputs provide touch, mouse and keyboard comparison controls.
 document.querySelectorAll('.comparison-frame').forEach((frame,index)=>{
   const range=frame.querySelector('.comparison-range');

@@ -185,6 +185,7 @@ body:not(.legal-page)>header.is-hidden{opacity:0;transform:translate3d(0,-110%,0
 .process .steps p,.process .transformation-heading p{color:#ffd07a}
 .process .section-heading span,.process .comparison-card figcaption{color:#ffc66e}
 .process .comparison-disclosure{color:#d8ad79}
+.comparison-cta{display:block;width:max-content;margin:24px auto 0}
 .process .steps article{border-color:#f9d79e38}
 .process .icon{background:#ffd07a14;color:#ffc66e}
 .process .icon svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -222,9 +223,6 @@ body:not(.legal-page)>header.is-hidden{opacity:0;transform:translate3d(0,-110%,0
 @keyframes process-shoot{0%{opacity:0;transform:translate(-50px,-24px) rotate(25deg) scaleX(.3)}12%{opacity:.85}75%{opacity:.65}100%{opacity:0;transform:translate(230px,106px) rotate(25deg) scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.process-meteor{display:none}}
 
-.scroll-reveal{opacity:.78;translate:0 -7px;transition:opacity .5s ease,translate .6s cubic-bezier(.22,1,.36,1)}
-.scroll-reveal.is-revealed,.scroll-reveal:focus-within{opacity:1;translate:0 0}
-@media(prefers-reduced-motion:reduce){.scroll-reveal{opacity:1;translate:none;transition:none}}
 
 /* Let the example artwork fill each card's image frame without inset margins. */
 .cards.examples .video-frame{overflow:hidden}
